@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="109" height="22" viewBox="0 0 109 22" role="img" aria-label="-22.2% raw T">
+  <style>
+    .bg { fill: #dcfce7; stroke: #86efac; }
+    .fg { fill: #14532d; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #064e3b; stroke: #059669; }
+      .fg { fill: #ecfdf5; }
+    }
+  </style>
+  <rect class="bg" x="0.5" y="0.5" width="108" height="21" rx="5" stroke-width="1"/>
+  <text class="fg" x="54.5" y="14.8" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-size="11.5" font-weight="700">-22.2% raw T</text>
+</svg>
