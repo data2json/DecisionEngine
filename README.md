@@ -88,7 +88,7 @@ Evaluated end-to-end through `HFDecisionEngine` + `ContinuousBatchEngine` (`max_
 
 Fitted via [`scripts/fit_calibration.py`](scripts/fit_calibration.py) across `820` held-out fields and saved in [`calibrations/intern-decision-4b-fp8.json`](calibrations/intern-decision-4b-fp8.json) (SHA-256 verified at load time):
 
-| Metric | BF16 Orig (`Intern-Decision-4B`) | FP8 Tune (`Intern-Decision-4B-FP8`) | Gain vs Baseline |
+| Metric | BF16 Baseline | FP8 Tune (`4B-FP8`) | Gain vs Baseline |
 |---|---:|---:|---:|
 | **Checkpoint Size** | `~8.2 GB` (2 shards) | ![5.2 GB](docs/assets/pills/size-5-2gb.svg) | ![-36.6% size](docs/assets/pills/vram-m36-6.svg) |
 | **Macro Accuracy (`7` splits)** | `90.02%` | ![90.09%](docs/assets/pills/acc-90-09.svg) | ![+0.07 pp](docs/assets/pills/delta-p0-07.svg) |
