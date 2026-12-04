@@ -1,0 +1,49 @@
+name: decisionengine-arena
+
+services:
+  arena:
+    build:
+      context: .
+      dockerfile: Dockerfile.arena
+    volumes:
+      - ${PDTM_BIN_DIR:-/home/essobi/.pdtm/go/bin}:/opt/pdtm:ro
+    networks:
+      - decisionengine_default
+      - lab_ptes_vuln_lab
+    stdin_open: true
+    tty: true
+
+  arena-tui:
+    build:
+      context: .
+      dockerfile: Dockerfile.arena
+    entrypoint: ["python", "scripts/pew_pew_tui.py", "--url", "http://api:8000"]
+    volumes:
+      - ${PDTM_BIN_DIR:-/home/essobi/.pdtm/go/bin}:/opt/pdtm:ro
+    networks:
+      - decisionengine_default
+      - lab_ptes_vuln_lab
+    stdin_open: true
+    tty: true
+
+  arena-web:
+    build:
+      context: .
+      dockerfile: Dockerfile.arena
+    entrypoint: ["python", "scripts/arena_web.py"]
+    environment:
+      - DECISION_ENGINE_URL=http://api:8000
+    ports:
+      - "8090:8090"
+    volumes:
+      - ${PDTM_BIN_DIR:-/home/essobi/.pdtm/go/bin}:/opt/pdtm:ro
+    networks:
+      - decisionengine_default
+      - lab_ptes_vuln_lab
+    restart: unless-stopped
+
+networks:
+  decisionengine_default:
+    external: true
+  lab_ptes_vuln_lab:
+    external: true

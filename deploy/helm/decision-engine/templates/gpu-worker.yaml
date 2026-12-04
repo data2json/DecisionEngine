@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-gpu-worker
+spec:
+  replicas: {{ .Values.gpuWorker.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-gpu-worker
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-gpu-worker
+    spec:
+      containers:
+        - name: gpu-worker
+          image: {{ .Values.gpuWorker.image }}
+          ports:
+            - containerPort: {{ .Values.gpuWorker.port }}
+          env:
+            - name: DATABASE_URL
+              value: {{ .Values.database.url | quote }}
+            - name: MODEL_CHECKPOINT
+              value: {{ .Values.gpuWorker.modelCheckpoint | quote }}
+            - name: MAX_BATCH_SIZE
+              value: {{ .Values.gpuWorker.maxBatchSize | quote }}
+          resources:
+            limits:
+              nvidia.com/gpu: {{ .Values.gpuWorker.gpuCount }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-gpu-worker
+spec:
+  selector:
+    app: {{ .Release.Name }}-gpu-worker
+  ports:
+    - port: {{ .Values.gpuWorker.port }}
+      targetPort: {{ .Values.gpuWorker.port }}

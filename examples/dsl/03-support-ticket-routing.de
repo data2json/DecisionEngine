@@ -1,0 +1,25 @@
+# Customer Support: Extract URLs, classify intent, and route to the right queue.
+
+graph support_ticket_routing v1:
+  extract link as url
+
+  decide classify:
+    choice department "Which team should handle this ticket?":
+      billing: "Invoices, charges, subscriptions, or payment failures."
+      engineering: "Bugs, crashes, API errors, or broken links."
+      account: "Login issues, permissions, or profile changes."
+    score urgency "How urgent is this ticket?":
+      0: "Low: general question, no blocker."
+      1: "Normal: standard SLA."
+      2: "High: customer workflow blocked."
+      3: "Critical: production outage or security impact."
+
+  tool check_url using "http_head_check"
+       when decisions.classify.department.decision == "engineering"
+        and extracted.link exists:
+    url = extracted.link
+
+  decide escalation when decisions.classify.urgency.decision in ["2", "3"]:
+    binary page_oncall "Should this ticket page the on-call engineer?":
+      yes: "Confirmed outage or critical customer blocker."
+      no: "Can be handled in normal engineering triage."

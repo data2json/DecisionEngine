@@ -1,0 +1,66 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "decision-engine"
+version = "0.1.0"
+description = "Local structured multimodal decision-making engine powered by Intern-Decision and PostgreSQL."
+readme = "ARCHITECTURE.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.7,<3",
+    "sqlmodel>=0.0.22",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.2",
+    "fastapi>=0.115",
+    "python-multipart>=0.0.12",
+    "uvicorn[standard]>=0.30",
+    "httpx>=0.27",
+    "pillow>=10.0",
+    "jc>=1.25,<2",
+    "pygrok>=1.0,<2",
+]
+
+[project.scripts]
+de = "decision_engine.cli:main"
+
+[project.optional-dependencies]
+hf = [
+    "torch>=2.4",
+    "transformers>=4.49",
+]
+gpu = [
+    "torch>=2.4",
+    "torchvision>=0.19",
+    "torchao>=0.10",
+    "transformers>=4.49",
+    "accelerate>=1.0",
+    "flash-linear-attention>=0.5",
+]
+gpu-cuda-devel = [
+    "causal-conv1d>=1.6",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.6",
+    "pyyaml>=6,<7",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/decision_engine"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008", "E501"]

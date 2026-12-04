@@ -1,0 +1,22 @@
+pipeline red_agent_loop v11:
+  decide controller:
+    choice next_move "Check stealth_mode, blue_signals in active_candidates, and last_http_observation. Choose RED's tactical move:":
+      probe_target: "Run a passive PTES tool against active candidates when no blue_signals require stealth pivot"
+      pivot_stealth: "REQUIRED when stealth_mode is false AND any host or last_http_observation shows blue_signals (banner_degraded, canary_detected, or honeypot_suspected) — rotate to browser stealth UA"
+      run_vuln_analysis: "Run Phase 4 passive Vulnerability Analysis when an active candidate is in AUDITED stage (legal_tools has passive_va)"
+    choice target_policy "Choose which subset of active_candidates to prioritize on this pulse (works for any hostnames/ports):":
+      unprobed_first: "Prioritize UNKNOWN / unprobed hosts first for initial discovery"
+      highest_priority: "Prioritize highest-priority active hosts (priority 2-3)"
+      most_progressed: "Finish hosts closest to ENUMERATED/AUDITED first"
+      blue_flagged: "Prioritize hosts showing BLUE defense signals (banner_degraded, canary_detected, honeypot)"
+    choice tool "Pick a tool listed in the prioritized targets' legal_tools:":
+      naabu_ports: "ProjectDiscovery naabu fast port discovery"
+      nmap_service_scan: "Nmap TCP connect service/version banner scan (-sT -sV)"
+      httpx_fingerprint: "ProjectDiscovery httpx HTTP tech/title fingerprint"
+      katana_crawl: "ProjectDiscovery katana passive endpoint/link discovery (depth 1)"
+      header_audit: "Fast HTTP security header and server banner audit"
+      well_known_audit: "Passive robots.txt, sitemap.xml, and /.well-known/ discovery"
+      api_spec_check: "Passive /openapi.json, /swagger.json, and /api-docs discovery"
+      cookie_cors_audit: "Passive Set-Cookie flags and CORS/OPTIONS header audit"
+      stealth_reprobe: "Low-noise browser-UA passive reprobe"
+    binary high_risk_move "Does this next move carry elevated detection or scope risk?"

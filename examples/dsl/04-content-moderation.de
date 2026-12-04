@@ -1,0 +1,20 @@
+# Trust & Safety: Multimodal (text + image) moderation with confidence-gated escalation.
+
+graph content_moderation v1:
+  decide policy_check:
+    binary safe "Is this content safe and compliant with community guidelines?":
+      yes: "Safe for all audiences."
+      no: "Violates safety, harassment, or policy rules."
+    choice category "Primary policy category if unsafe (or clean):":
+      clean: "No policy violation."
+      spam: "Unsolicited promotion or scam."
+      harassment: "Abusive or targeted harassment."
+      nsfw: "Explicit or graphic visual/text content."
+
+  decide enforcement
+       when decisions.policy_check.safe.decision == "no"
+        and decisions.policy_check.safe.confidence >= 0.85:
+    choice action "Which enforcement action applies?":
+      shadow_hide: "Hide from public feed pending review."
+      remove: "Remove content immediately."
+      suspend_account: "Severe or repeat violation; suspend user."

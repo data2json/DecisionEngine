@@ -1,0 +1,13 @@
+# Multimodal (inline base64 PNG): Classify dominant color and trigger follow-up check.
+
+graph visual_color_check v1:
+  decide inspect_color:
+    choice dominant_color "What is the dominant color in the attached image?":
+      red: "The image is predominantly red."
+      green: "The image is predominantly green."
+      blue: "The image is predominantly blue."
+
+  decide quality_gate when decisions.inspect_color.dominant_color.decision == "red":
+    binary matches_spec "Does the swatch match the required crimson/red specification?":
+      yes: "Yes, the swatch is red."
+      no: "No, the swatch is the wrong color."

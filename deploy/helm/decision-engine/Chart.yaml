@@ -1,0 +1,6 @@
+apiVersion: v2
+name: decision-engine
+description: Enterprise FP8 Structured Decision Engine (API, GPU Worker, CPU Tool Worker)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

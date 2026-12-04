@@ -1,0 +1,23 @@
+# Security SOC: Extract IP, pick enrichment tool, and decide whether to block.
+
+graph ip_security_triage v1:
+  extract ip as ipv4
+
+  decide pick_tool when extracted.ip exists:
+    choice tool "Which enrichment tool should run for this security event?":
+      ip_reputation: "Look up IP reputation, ASN, and Tor exit status."
+      noop: "No enrichment needed."
+
+  tool enrich using decisions.pick_tool.tool.decision
+       when decisions.pick_tool.tool.decision != "noop"
+        and decisions.pick_tool.tool.confidence >= 0.80:
+    ip = extracted.ip
+
+  decide final_action:
+    binary block_session "Should we block this session immediately?":
+      yes: "Confirmed high-risk IP or Tor exit node."
+      no: "Benign or low-risk login."
+    choice severity "What is the incident severity?":
+      low: "Normal traffic; log only."
+      medium: "Suspicious; notify on-call."
+      high: "Active threat; block and page SOC."

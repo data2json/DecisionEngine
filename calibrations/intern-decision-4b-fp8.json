@@ -1,0 +1,17 @@
+{
+  "method": "temperature-scaling",
+  "fit_split": "calibration",
+  "checkpoint": "essobi/Intern-Decision-4B-FP8",
+  "temperature": 1.55064588,
+  "num_fields": 820,
+  "metrics": {
+    "nll": 0.453578,
+    "brier": 0.260131,
+    "ece": 0.025318
+  },
+  "checkpoint_hashes": {
+    "config.json": "c8ae7e37cb8ab290878f358dc11188010487d920bdff7fd951e3ed64a6dc0555",
+    "tokenizer.json": "970a1af62fb366b6e785135b4ac94323467753d6539c9e27044d4b22f6ffbea3",
+    "model.safetensors": "c42d5eb374f19c18616e1fe9dc2e2a5ae87ef04e82367eac9a50cf73d2a768ed"
+  }
+}

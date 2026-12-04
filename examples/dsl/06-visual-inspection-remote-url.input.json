@@ -1,0 +1,6 @@
+{
+  "state": "Inspect the remote portrait image for subject and quality.",
+  "images": [
+    "https://raw.githubusercontent.com/python-pillow/Pillow/main/Tests/images/hopper.png"
+  ]
+}

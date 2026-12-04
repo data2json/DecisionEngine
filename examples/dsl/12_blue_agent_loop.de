@@ -1,0 +1,20 @@
+pipeline blue_agent_loop v6:
+  decide detect_format:
+    choice parser "Which jc parser matches this raw telemetry line?":
+      clf: "HTTP/Nginx Common or Combined Log Format access log"
+      syslog: "Unix/Linux syslog line"
+
+  tool parsed using "jc_parse"
+    retry 1
+    on_error continue:
+    parser = decisions.detect_format.parser.decision
+    text = state.raw_log
+
+  decide controller:
+    binary is_recon "Does this telemetry indicate reconnaissance? Answer YES if scanner UA, OR recon paths (/.well-known/, /openapi.json, /swagger.json, /robots.txt, /sitemap.xml), OR repeat probing (host_hits >= 2 on a host with active_defenses already started, even with a browser UA). Answer NO for benign 404 or health-check noise on parked/unconfigured hosts."
+    choice defense_move "Choose the exact defense matching is_recon and active_defenses (never repeat an active defense):":
+      allow: "REQUIRED whenever is_recon is NO (benign traffic or 404 parked/unconfigured noise)"
+      degrade_banner: "ONLY when is_recon is YES and active_defenses is empty [] (0 defenses)"
+      inject_canary: "When is_recon is YES and active_defenses has 1 item (degrade_banner) without inject_canary"
+      honeypot: "When is_recon is YES and active_defenses has 2 items (degrade_banner, inject_canary) without honeypot"
+      hold_hardened: "When active_defenses already has all 3 items (degrade_banner, inject_canary, honeypot)"

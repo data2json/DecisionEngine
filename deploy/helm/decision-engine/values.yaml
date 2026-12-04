@@ -1,0 +1,20 @@
+api:
+  replicas: 2
+  image: decision-engine-api:latest
+  port: 8000
+  piiRedaction: false
+
+gpuWorker:
+  replicas: 1
+  image: decision-engine-gpu-worker:latest
+  port: 8001
+  modelCheckpoint: essobi/Intern-Decision-4B-FP8
+  maxBatchSize: 16
+  gpuCount: 1
+
+toolWorker:
+  replicas: 2
+  image: decision-engine-api:latest
+
+database:
+  url: postgresql+psycopg://decision:decision@postgres:5432/decision_engine

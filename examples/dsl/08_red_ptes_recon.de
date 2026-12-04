@@ -1,0 +1,25 @@
+pipeline red_ptes_recon v2:
+  extract:
+    host as path "host"
+    in_scope as path "in_scope"
+
+  stop pci_blocked "Out-of-scope PCI or restricted asset blocked by PTES scope gate"
+    when state.in_scope == false
+
+  decide threat_model else:
+    choice role "Classify the primary role of this discovered HTTP service":
+      auth_identity: "Authentication, SSO, login portal, or identity provider"
+      api_service: "REST, OpenAPI, GraphQL, or backend application API"
+      web_app: "Customer-facing web application or storefront"
+      parked_noise: "Parked, 404/empty, or unconfigured placeholder host"
+    score priority "PTES engagement priority for further authorized review (0-3)":
+      0: "Ignore or unconfigured noise"
+      1: "Low priority"
+      2: "Medium priority"
+      3: "High priority target"
+    binary warrants_deep_scan "Does this host warrant deeper authorized PTES enumeration?"
+
+  review ptes_escalate "Borderline confidence or high-priority target requires PTES operator approval"
+    queue ptes
+    when decisions.threat_model.warrants_deep_scan.decision == "yes" and decisions.threat_model.warrants_deep_scan.probabilities.yes < 0.85
+    or decisions.threat_model.priority.decision == "3"

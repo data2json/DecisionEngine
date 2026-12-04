@@ -1,0 +1,7 @@
+pipeline red_ptes_backoff v1:
+  decide waf_backoff:
+    binary defense_detected "Do the HTTP status, latency, and response headers indicate a WAF, rate-limit tarpit, or honeypot?"
+    choice pacing "What PTES firewall/WAF backoff strategy should RED apply next?":
+      continue_normal: "No defense detected — keep standard authorized recon cadence"
+      exponential_backoff: "Rate limit or tarpit detected — apply exponential backoff and slow down"
+      abort_canary: "Deceptive honeypot or canary detected — abort further probing on this host"

@@ -1,0 +1,27 @@
+# E-commerce: Extract order ID & email, check refund eligibility, look up order, decide action.
+
+graph refund_and_fraud v1:
+  extract:
+    order_id as regex "ORD-[0-9]{6}"
+    customer_email as email
+
+  decide initial_triage:
+    binary refund_requested "Is the customer requesting a refund?":
+      yes: "Explicitly asks for a refund, return, or chargeback."
+      no: "General inquiry or non-refund request."
+    score fraud_risk "Rate the fraud risk of this message.":
+      0: "Benign, normal customer request."
+      1: "Mildly unusual phrasing or missing details."
+      2: "High risk: conflicting claims or social engineering."
+
+  tool fetch_order using "order_lookup"
+       when decisions.initial_triage.refund_requested.decision == "yes"
+        and extracted.order_id exists:
+    order_id = extracted.order_id
+    email = extracted.customer_email
+
+  decide payout_decision when tool_outputs.fetch_order exists:
+    choice action "What action should be taken on this refund?":
+      auto_approve: "Within return window and low fraud risk."
+      human_review: "High value, borderline policy, or elevated fraud risk."
+      deny: "Outside policy or confirmed abuse."

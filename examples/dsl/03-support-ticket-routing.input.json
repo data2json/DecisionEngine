@@ -1,0 +1,3 @@
+{
+  "state": "Production checkout is returning 502 errors at https://api.example.com/v2/checkout for all users right now!"
+}

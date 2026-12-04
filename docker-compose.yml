@@ -1,0 +1,103 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-decision}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-decision}
+      POSTGRES_DB: ${POSTGRES_DB:-decision_engine}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-decision} -d ${POSTGRES_DB:-decision_engine}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://decision:decision@postgres:5432/decision_engine}
+    command: ["alembic", "upgrade", "head"]
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://decision:decision@postgres:5432/decision_engine}
+      MEDIA_CACHE_DIR: ${MEDIA_CACHE_DIR:-/var/lib/decision-engine/media}
+      MODEL_CHECKPOINT: ${API_MODEL_CHECKPOINT:-}
+      GPU_WORKER_URL: ${GPU_WORKER_URL:-http://gpu-worker:8001}
+      PROXY_PREDICT_TO_QUEUE: ${PROXY_PREDICT_TO_QUEUE:-1}
+      CALIBRATION_PATH: ${CALIBRATION_PATH:-/app/calibrations/intern-decision-4b-fp8.json}
+      DECISION_API_KEY: ${DECISION_API_KEY:-}
+      REVIEW_CONFIDENCE_THRESHOLD: ${REVIEW_CONFIDENCE_THRESHOLD:-0.75}
+      HF_HOME: /root/.cache/huggingface
+      HF_HUB_OFFLINE: "1"
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - media_cache:/var/lib/decision-engine/media
+      - ${HF_CACHE_HOST_DIR:-~/.cache/huggingface}:/root/.cache/huggingface:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gpu-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.gpu
+    profiles: ["gpu"]
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://decision:decision@postgres:5432/decision_engine}
+      MEDIA_CACHE_DIR: ${MEDIA_CACHE_DIR:-/var/lib/decision-engine/media}
+      MODEL_CHECKPOINT: ${MODEL_CHECKPOINT:-essobi/Intern-Decision-4B-FP8}
+      CALIBRATION_PATH: ${CALIBRATION_PATH:-/app/calibrations/intern-decision-4b-fp8.json}
+      HF_HOME: /root/.cache/huggingface
+      HF_HUB_OFFLINE: "1"
+    volumes:
+      - media_cache:/var/lib/decision-engine/media
+      - ${HF_CACHE_HOST_DIR:-~/.cache/huggingface}:/root/.cache/huggingface:ro
+    command: ["python", "-m", "decision_engine.worker"]
+
+  tool-worker:
+    build: .
+    profiles: ["tools", "gpu"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://decision:decision@postgres:5432/decision_engine}
+    command: ["python", "-m", "decision_engine.tool_worker"]
+
+volumes:
+  pgdata:
+  media_cache:

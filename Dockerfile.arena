@@ -1,0 +1,16 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends nmap && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir rich fastapi uvicorn "pydantic>=2,<3" "pyyaml>=6,<7"
+
+COPY src/decision_engine ./src/decision_engine
+COPY examples/dsl ./examples/dsl
+COPY scripts/arena_core.py scripts/red_vs_blue_arena.py scripts/red_vs_blue_loop.py scripts/pew_pew_tui.py scripts/arena_web.py scripts/arena_web.html scripts/arena_trace_gen.py ./scripts/
+
+ENV PYTHONPATH=/app/src:/app/scripts
+ENV PATH=/opt/pdtm:${PATH}
+ENV TERM=xterm-256color
+ENV LANG=C.UTF-8
+
+ENTRYPOINT ["python", "scripts/red_vs_blue_loop.py", "--url", "http://api:8000"]

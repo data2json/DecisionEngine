@@ -1,0 +1,24 @@
+pipeline blue_soc_defender v2:
+  decide detect_format:
+    choice parser "Which jc parser matches this raw telemetry line?":
+      clf: "HTTP/Nginx Common or Combined Log Format access log"
+      syslog: "Unix/Linux syslog line"
+
+  tool parsed using "jc_parse"
+    retry 1
+    on_error continue:
+    parser = decisions.detect_format.parser.decision
+    text = state
+
+  decide defend:
+    binary is_recon "Does this HTTP access telemetry indicate automated reconnaissance or scanning?"
+    choice action "What automated SOC defense action should be taken (IP blocking is disabled)?":
+      allow: "Benign traffic — allow through normally"
+      tarpit: "Suspicious probing — slow down with HTTP tarpit and rate limiting"
+      honeypot: "Active automated scanner — redirect to deceptive honeypot canary"
+      alert_soc: "Critical identity or sensitive asset targeted — page SOC analyst immediately"
+
+  review soc_escalate "Borderline confidence or critical SOC alert"
+    queue soc
+    when decisions.defend.is_recon.decision == "yes" and decisions.defend.is_recon.probabilities.yes < 0.85
+    or decisions.defend.action.decision == "alert_soc"

@@ -1,0 +1,31 @@
+name: CI (Ruff & Pytest)
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Sync dependencies (dev)
+        run: uv sync --extra dev
+
+      - name: Ruff lint
+        run: uv run --extra dev ruff check src tests scripts/quantize_fp8.py scripts/lint_dsl.py scripts/arena_core.py
+
+      - name: Validate .de DSL pipelines & Markdown snippets
+        run: uv run python scripts/lint_dsl.py
+
+      - name: Pytest
+        run: uv run --extra dev pytest

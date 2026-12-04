@@ -1,0 +1,13 @@
+pipeline red_ptes_vuln_analysis v2:
+  decide passive_va:
+    choice finding_class "Inspect threat_model_role, dossier.endpoints, dossier.findings, and missing_headers. Choose the MOST SPECIFIC primary pre-exploitation finding class (prefer exposed_api_surface or auth_portal_exposure over generic missing_security_headers when applicable):":
+      exposed_api_surface: "Unauthenticated REST API, OpenAPI/Swagger spec, or /api/ endpoints discovered in dossier.endpoints or threat_model_role=api_service"
+      auth_portal_exposure: "Exposed authentication, SSO, or identity login surface (threat_model_role=auth_identity or auth/login endpoints)"
+      missing_security_headers: "General web app lacking standard defensive headers (CSP, HSTS, X-Frame-Options) or leaking server banner/CVE when neither API nor auth exposure is primary"
+      none: "No notable passive pre-exploitation findings"
+    score severity "Passive PTES Phase 4 finding severity (0-3) based on exposure and findings count:":
+      0: "Informational"
+      1: "Low (minor banner or header gap on low-value host)"
+      2: "Medium (missing security headers or standard web exposure)"
+      3: "High (exposed auth portal, unauthenticated API/OpenAPI surface, or known CVE banner)"
+    binary stop_before_exploitation "Confirm this finding is recorded for the PTES Pre-Exploitation Report without proceeding to Phase 5 exploitation"

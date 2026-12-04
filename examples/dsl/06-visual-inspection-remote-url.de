@@ -1,0 +1,16 @@
+# Multimodal (remote HTTPS PNG URL): Classify image subject and usability.
+
+graph visual_inspection_remote v1:
+  decide inspect_subject:
+    choice subject "What is the primary subject of the image?":
+      person: "A human portrait or person."
+      landscape: "Outdoor scenery, mountains, or nature."
+      document: "Text, chart, or screenshot."
+    binary clear_image "Is the image clear and recognizable?":
+      yes: "Subject is clearly visible."
+      no: "Image is blank, corrupted, or unrecognizable."
+
+  decide catalog_action when decisions.inspect_subject.clear_image.decision == "yes":
+    choice publish "Should this asset be approved for the catalog?":
+      approve: "Clear image ready for use."
+      reject: "Not suitable for catalog."

@@ -1,0 +1,16 @@
+pipeline auto_parse_and_triage v1:
+  decide detect_format:
+    choice parser "Which jc parser matches this raw log/input?":
+      syslog: "Unix/Linux syslog line"
+      clf: "HTTP/Nginx Common or Combined Log Format access log"
+      email-address: "Email address or header"
+      csv: "Comma-separated values table"
+
+  tool parsed using "jc_parse"
+    retry 1
+    on_error continue:
+    parser = decisions.detect_format.parser.decision
+    text = state
+
+  decide triage:
+    binary is_suspicious "Based on the parsed structured fields, does this indicate suspicious or malicious activity?"

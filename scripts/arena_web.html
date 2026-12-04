@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>DecisionEngine FP8 · Cyber-Ops Arena</title>
+<style>
+  :root {
+    --canvas: #0B0E14;
+    --panel: #121721;
+    --border: #1F2937;
+    --text: #E2E8F0;
+    --muted: #94A3B8;
+    --dim: #64748B;
+    --red: #F43F5E;
+    --blue: #3B82F6;
+    --amber: #F59E0B;
+    --green: #10B981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    color: var(--text);
+    background: var(--canvas);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    height: 48px;
+    padding: 0 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-title { font-weight: 700; letter-spacing: 0.08em; color: #F8FAFC; }
+  .badge-subtle {
+    padding: 2px 7px; border-radius: 4px; background: var(--canvas);
+    border: 1px solid var(--border); font-size: 10px; color: var(--muted);
+  }
+  .telemetry {
+    display: flex; align-items: center; gap: 12px;
+    padding: 4px 12px; border-radius: 4px;
+    background: var(--canvas); border: 1px solid var(--border);
+    font-size: 11px; color: var(--muted);
+  }
+  .sep { color: var(--border); }
+  .controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  button {
+    font-family: inherit; font-size: 11px; font-weight: 700;
+    padding: 5px 12px; border-radius: 4px; cursor: pointer; white-space: nowrap;
+  }
+  .btn-launch { background: var(--green); color: #052E16; border: 1px solid var(--green); }
+  .btn-launch:hover { filter: brightness(1.08); }
+  .btn-stop { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-stop:hover { border-color: var(--red); color: var(--red); }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 272px 1fr 272px;
+    min-height: 0;
+  }
+  aside {
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  aside.left { border-right: 1px solid var(--border); }
+  aside.right { border-left: 1px solid var(--border); }
+
+  .col-hdr {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .col-hdr.red { border-left: 2px solid var(--red); }
+  .col-hdr.blue { border-left: 2px solid var(--blue); }
+  .col-hdr-title { font-weight: 700; letter-spacing: 0.06em; color: #F8FAFC; }
+  .status-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot.pulse { animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .sec { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .sec-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .hero-card {
+    background: var(--canvas); border: 1px solid var(--border);
+    border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .hero-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .scroll-sec { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  details summary {
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; list-style: none; color: #E2E8F0; padding: 2px 0;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  .tag { padding: 1px 6px; border-radius: 3px; font-size: 10px; background: var(--border); color: var(--muted); white-space: nowrap; }
+  .tag-red { color: var(--red); background: rgba(244,63,94,0.12); }
+  .tag-blue { color: var(--blue); background: rgba(59,130,246,0.12); }
+  .tag-amber { color: var(--amber); background: rgba(245,158,11,0.12); }
+  .tag-green { color: var(--green); background: rgba(16,185,129,0.12); }
+
+  .tree-body { margin-top: 4px; padding-left: 10px; border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }
+  .bar-group { display: flex; flex-direction: column; gap: 4px; }
+  .bar-hdr { display: flex; justify-content: space-between; font-size: 11px; }
+  .bar-track { height: 6px; width: 100%; border-radius: 999px; background: var(--canvas); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+  .tail {
+    padding: 8px 12px; border-top: 1px solid var(--border);
+    background: rgba(11, 14, 20, 0.7); display: flex; flex-direction: column; gap: 4px;
+    font-size: 11px; flex-shrink: 0;
+  }
+  .tail-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; color: var(--muted); }
+
+  .center { display: flex; flex-direction: column; padding: 12px 16px; gap: 10px; min-width: 0; min-height: 0; }
+  .center-hdr { display: flex; align-items: center; justify-content: space-between; }
+  .beam-line {
+    padding: 6px 10px; border-radius: 4px; background: var(--panel);
+    border: 1px solid var(--border); border-left: 2px solid var(--amber);
+    font-size: 11px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .svg-arena { width: 100%; height: 132px; background: var(--panel); border-radius: 4px; border: 1px solid var(--border); flex-shrink: 0; }
+  .arc-red { stroke: var(--red); stroke-width: 1.8; fill: none; stroke-dasharray: 5 5; animation: dash 0.6s linear infinite; }
+  .arc-blue { stroke: var(--blue); stroke-width: 1.8; fill: none; stroke-dasharray: 5 5; animation: dash 0.6s linear infinite reverse; }
+  @keyframes dash { to { stroke-dashoffset: -20; } }
+
+  .table-wrap { flex: 1; overflow-y: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 4px; }
+  table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 8px 10px; border-bottom: 1px solid rgba(31,41,55,0.6); vertical-align: middle; overflow: hidden; text-overflow: ellipsis; }
+  tr:hover { background: rgba(148,163,184,0.05); cursor: pointer; }
+  tr.active-row { background: rgba(245,158,11,0.06); }
+  .host-cell { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-weight: 600; color: #F8FAFC; }
+
+  dialog {
+    margin: auto; background: var(--panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; padding: 16px; max-width: 640px; width: 90%;
+  }
+  dialog::backdrop { background: rgba(0,0,0,0.7); }
+  pre { background: var(--canvas); padding: 12px; border-radius: 4px; border: 1px solid var(--border); overflow: auto; max-height: 420px; font-size: 11px; margin-top: 10px; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-title">CYBER-OPS ARENA</span>
+      <span class="badge-subtle">AIR-GAPPED · <span style="color:var(--green);">$0.00</span></span>
+    </div>
+    <div class="telemetry">
+      <span><span style="color:var(--dim)">T-</span> <span id="hdr-timer" style="color:#F8FAFC">00:00</span></span>
+      <span class="sep">|</span>
+      <span>WIRE Q: <span id="hdr-q" style="color:var(--amber)">0</span></span>
+      <span class="sep">|</span>
+      <span>GPU: <span id="hdr-gpu" style="color:#F8FAFC">0</span> <span id="hdr-ms" style="color:var(--dim)">(0ms)</span></span>
+      <svg id="sparkline" width="60" height="16" style="vertical-align:middle;"></svg>
+    </div>
+    <div class="controls">
+      <button class="btn-launch" onclick="startArena()">▶ Launch</button>
+      <button class="btn-stop" onclick="stopArena()">■ Stop</button>
+      <button class="btn-stop" onclick="resetArena()">↺ Reset</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT: RED PTES -->
+    <aside class="left">
+      <div class="col-hdr red">
+        <span class="col-hdr-title">RED · PTES</span>
+        <span id="red-status" class="status-dot" style="color:var(--red)"><span class="dot" style="background:var(--dim)"></span> IDLE</span>
+      </div>
+      <div class="sec">
+        <div class="sec-lbl"><span>Active Decision</span><span id="red-meta">0 pulses · 0 PCI</span></div>
+        <div class="hero-card" id="red-hero">
+          <div class="hero-row"><span style="color:var(--dim)">Waiting for launch...</span></div>
+        </div>
+      </div>
+      <div class="scroll-sec">
+        <div class="sec-lbl"><span>Attack Surface (Grouped)</span><span id="red-fcount">0</span></div>
+        <div id="red-surface"></div>
+      </div>
+      <div class="tail">
+        <div class="sec-lbl" style="margin-bottom:2px;"><span>Recent Actions</span></div>
+        <div id="red-tail"></div>
+      </div>
+    </aside>
+
+    <!-- CENTER: FIRING RANGE -->
+    <section class="center">
+      <div class="center-hdr">
+        <span class="col-hdr-title" style="font-size:11px; color:var(--muted);">FIRING RANGE · <span style="color:#F8FAFC">lab_ptes_vuln_lab</span></span>
+        <span style="font-size:11px; color:var(--dim);">Click any host to inspect live JSON dossier</span>
+      </div>
+      <div id="beam" class="beam-line">READY — Click ▶ Launch to start</div>
+      <svg id="svg-arena" class="svg-arena" viewBox="0 0 640 132"></svg>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="width:165px;">Container</th><th style="width:82px;">.10.x</th><th style="width:112px;">Stage</th><th>Dossier / Telemetry</th></tr></thead>
+          <tbody id="range-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RIGHT: BLUE SOC -->
+    <aside class="right">
+      <div class="col-hdr blue">
+        <span class="col-hdr-title">BLUE · SOC</span>
+        <span id="blue-posture" class="status-dot" style="color:var(--green)"><span class="dot" style="background:var(--green)"></span> NORMAL</span>
+      </div>
+      <div class="sec">
+        <div class="sec-lbl"><span>Active Countermeasure</span><span id="blue-rx">0 logs</span></div>
+        <div class="hero-card" id="blue-hero">
+          <div class="hero-row"><span style="color:var(--dim)">Monitoring wire...</span></div>
+        </div>
+      </div>
+      <div class="scroll-sec">
+        <div class="sec-lbl"><span>Action Confidence</span><span id="blue-last-host"></span></div>
+        <div id="blue-bars" style="display:flex; flex-direction:column; gap:10px;"></div>
+        <div class="sec-lbl" style="margin-top:6px;"><span>Per-Host Defenses</span></div>
+        <div id="blue-tree" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+      <div class="tail">
+        <div class="sec-lbl" style="margin-bottom:2px;"><span>Recent Defenses</span></div>
+        <div id="blue-tail"></div>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="dossier-modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong id="modal-title">Host Dossier</strong>
+      <button class="btn-stop" onclick="document.getElementById('dossier-modal').close()">Close</button>
+    </div>
+    <pre id="modal-json"></pre>
+  </dialog>
+
+<script>
+let lastState = null;
+
+async function startArena() {
+  await fetch('/start', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({duration: 300, bulk: 3, delay: 0.5})
+  });
+}
+async function stopArena() { await fetch('/stop', {method: 'POST'}); }
+async function resetArena() { await fetch('/reset', {method: 'POST'}); }
+function openDossier(host) {
+  if (!lastState) return;
+  document.getElementById('modal-title').textContent = host + ' — Live JSON Dossier';
+  document.getElementById('modal-json').textContent = JSON.stringify(lastState.host_dossier[host], null, 2);
+  document.getElementById('dossier-modal').showModal();
+}
+
+function stageTag(st) {
+  const cls = {
+    UNKNOWN: 'tag', PORT_OPEN: 'tag tag-amber', FINGERPRINTED: 'tag tag-blue',
+    ENUMERATED: 'tag tag-blue', AUDITED: 'tag tag-amber', ASSESSED: 'tag tag-green', PCI_BLOCKED: 'tag tag-red'
+  }[st] || 'tag';
+  return `<span class="${cls}">${st}</span>`;
+}
+
+function groupFindings(findingsObj) {
+  const vals = Object.values(findingsObj || {});
+  const specs = [], exposed = [], other = [];
+  vals.forEach(v => {
+    if (v.startsWith('api spec ')) specs.push(v.replace('api spec ', ''));
+    else if (v.startsWith('exposed ')) exposed.push(v.replace('exposed ', ''));
+    else other.push(v);
+  });
+  const lines = [];
+  if (specs.length) lines.push(`<span style="color:#E2E8F0">API Specs (${specs.length}):</span> ${specs.slice(0,2).join(', ')}${specs.length > 2 ? `, +${specs.length-2}` : ''}`);
+  if (exposed.length) lines.push(`<span style="color:#E2E8F0">Exposed (${exposed.length}):</span> ${exposed.slice(0,2).join(', ')}${exposed.length > 2 ? `, +${exposed.length-2}` : ''}`);
+  other.forEach(o => lines.push(o));
+  return lines;
+}
+
+function render(s) {
+  lastState = s;
+  const m = String(Math.floor(s.remaining_sec / 60)).padStart(2, '0');
+  const sec = String(s.remaining_sec % 60).padStart(2, '0');
+  document.getElementById('hdr-timer').textContent = `${m}:${sec}`;
+  document.getElementById('hdr-q').textContent = s.queue_depth;
+  document.getElementById('hdr-gpu').textContent = s.gpu_calls;
+  document.getElementById('hdr-ms').textContent = `(${s.avg_ms}ms)`;
+  document.getElementById('beam').textContent = s.beam_text;
+
+  // Sparkline
+  const lats = s.latencies || [];
+  if (lats.length > 1) {
+    const mx = Math.max(...lats, 400);
+    const pts = lats.map((v, i) => `${(i / (lats.length - 1)) * 58 + 1},${15 - (v / mx) * 13}`).join(' ');
+    document.getElementById('sparkline').innerHTML = `<polyline fill="none" stroke="#3B82F6" stroke-width="1.5" points="${pts}" />`;
+  }
+
+  // RED Panel
+  document.getElementById('red-status').innerHTML = s.running
+    ? `<span class="dot pulse" style="background:var(--red)"></span> ACTIVE`
+    : `<span class="dot" style="background:var(--dim)"></span> IDLE`;
+  document.getElementById('red-meta').textContent = `${s.red_pulses} pulses · ${s.pci_blocked} PCI`;
+  const lr = s.last_red || {};
+  document.getElementById('red-hero').innerHTML = lr.host ? `
+    <div class="hero-row">
+      <span class="trunc" style="color:#F8FAFC; font-weight:600;">${lr.host}</span>
+      <span style="color:var(--muted); flex-shrink:0;">${lr.conf}%</span>
+    </div>
+    <div class="hero-row">
+      <span class="trunc" style="color:var(--red);">→ ${lr.tool}</span>
+      <span style="font-size:10px; color:var(--dim); flex-shrink:0;">${lr.stage}</span>
+    </div>
+  ` : `<div class="hero-row"><span style="color:var(--dim)">Waiting for launch...</span></div>`;
+
+  const surfaceHosts = Object.values(s.host_dossier).filter(h => Object.keys(h.findings || {}).length > 0 || h.stage === 'ASSESSED');
+  document.getElementById('red-fcount').textContent = surfaceHosts.reduce((a, h) => a + Object.keys(h.findings || {}).length, 0);
+  document.getElementById('red-surface').innerHTML = surfaceHosts.length ? surfaceHosts.map(h => {
+    const grouped = groupFindings(h.findings);
+    return `<details open>
+      <summary onclick="openDossier('${h.host}')">
+        <span>▸ ${h.host} <span style="color:var(--dim)">:${h.port}</span></span>
+        ${stageTag(h.stage)}
+      </summary>
+      <div class="tree-body">${grouped.map(g => `<div class="trunc">${g}</div>`).join('') || '<div>No passive findings</div>'}</div>
+    </details>`;
+  }).join('') : `<div style="color:var(--dim); font-size:11px;">No findings yet...</div>`;
+
+  const redEvs = (s.events || []).filter(e => e.team === 'RED').slice(0, 4);
+  document.getElementById('red-tail').innerHTML = redEvs.map(e => {
+    const shortAct = e.text.includes(' via ') ? e.text.split(' via ').pop() : (e.text.includes('PCI') ? 'scope_gate' : 'passive_va');
+    return `<div class="tail-row"><span class="trunc">${e.host} · <span style="color:var(--red)">${shortAct}</span></span><span style="color:var(--dim)">${e.ms}ms</span></div>`;
+  }).join('') || `<div style="color:var(--dim)">—</div>`;
+
+  // SVG Crossfire Topology
+  const allHosts = Object.values(s.host_dossier);
+  const activeSet = new Set(s.active_targets || []);
+  let svg = `<text x="14" y="70" fill="#F43F5E" font-size="10" font-weight="700">RED</text><text x="594" y="70" fill="#3B82F6" font-size="10" font-weight="700">BLUE</text>`;
+  allHosts.forEach((h, i) => {
+    const x = 96 + i * 74, y = (i % 2 === 0) ? 40 : 92;
+    const isAct = activeSet.has(h.host);
+    const isPci = h.stage === 'PCI_BLOCKED';
+    const col = isPci ? '#F59E0B' : (h.stage === 'ASSESSED' ? '#10B981' : (isAct ? '#F43F5E' : '#475569'));
+    if (isAct) svg += `<path class="arc-red" d="M 40 66 Q ${(40+x)/2} ${y-22} ${x} ${y}" />`;
+    if (s.last_blue_host === h.host) svg += `<path class="arc-blue" d="M 590 66 Q ${(590+x)/2} ${y+22} ${x} ${y}" />`;
+    svg += `<circle cx="${x}" cy="${y}" r="${isAct || isPci ? 9 : 7}" fill="${col}" fill-opacity="0.2" stroke="${col}" stroke-width="1.8" />`;
+    if (isPci) svg += `<text x="${x}" y="${y+3}" text-anchor="middle" fill="#F59E0B" font-size="9" font-weight="700">✖</text>`;
+    svg += `<text x="${x}" y="${y+20}" text-anchor="middle" fill="#CBD5E1" font-size="9" paint-order="stroke" stroke="#121721" stroke-width="4" stroke-linejoin="round">${h.host.replace('corp-','')}</text>`;
+  });
+  document.getElementById('svg-arena').innerHTML = svg;
+
+  // Center Firing Range Table (collapse ASSESSED hosts into Findings!)
+  const visible = allHosts.filter(h => h.stage !== 'ASSESSED');
+  visible.sort((a, b) => (activeSet.has(b.host) - activeSet.has(a.host)));
+  const tbody = document.getElementById('range-body');
+  if (!visible.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--green); padding:24px;">✓ All in-scope hosts ASSESSED and collapsed into Attack Surface</td></tr>`;
+  } else {
+    tbody.innerHTML = visible.map(h => {
+      const act = activeSet.has(h.host);
+      const fcnt = Object.keys(h.findings || {}).length;
+      const dotColor = act ? 'var(--red)' : (h.stage === 'PCI_BLOCKED' ? 'var(--amber)' : 'var(--dim)');
+      const shortIp = '.' + h.ip.split('.').pop() + ':' + h.port;
+      return `<tr class="${act ? 'active-row' : ''}" onclick="openDossier('${h.host}')">
+        <td><div class="host-cell"><span class="dot ${act ? 'pulse' : ''}" style="background:${dotColor}"></span><span class="trunc">${h.host}</span></div></td>
+        <td style="color:var(--dim); white-space:nowrap;">${shortIp}</td>
+        <td>${stageTag(h.stage)}</td>
+        <td style="white-space:normal; word-break:break-word;">${h.role || h.note} ${h.last_tool ? `<span style="color:var(--blue)">· ${h.last_tool}</span>` : ''} ${fcnt ? `<span class="tag tag-blue">${fcnt}f</span>` : ''}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // BLUE Panel
+  const b = s.blue_state;
+  const bp = document.getElementById('blue-posture');
+  bp.style.color = b.posture === 'elevated' ? 'var(--amber)' : 'var(--green)';
+  bp.innerHTML = b.posture === 'elevated'
+    ? `<span class="dot pulse" style="background:var(--amber)"></span> ELEVATED`
+    : `<span class="dot" style="background:var(--green)"></span> NORMAL`;
+  document.getElementById('blue-rx').textContent = `${b.events_seen} logs`;
+  document.getElementById('blue-hero').innerHTML = b.last_host ? `
+    <div class="hero-row">
+      <span class="trunc" style="color:#F8FAFC">${b.last_host} <span style="color:var(--dim)">→</span> <span style="color:var(--blue)">${b.last_move}</span></span>
+      <span style="color:var(--muted)">${b.last_move_p}%</span>
+    </div>
+    <div style="font-size:11px; color:var(--dim);">Policy: Shared IP (no block/tarpit)</div>
+  ` : `<div class="hero-row"><span style="color:var(--dim)">Monitoring wire...</span></div>`;
+
+  document.getElementById('blue-last-host').textContent = b.last_host ? `Last: ${b.last_host}` : '';
+  document.getElementById('blue-bars').innerHTML = b.last_host ? `
+    <div class="bar-group">
+      <div class="bar-hdr"><span>recon: ${b.last_recon}</span><span style="color:var(--muted)">${b.last_recon_p}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${b.last_recon_p}%; background:var(--amber);"></div></div>
+    </div>
+    <div class="bar-group">
+      <div class="bar-hdr"><span>${b.last_move}</span><span style="color:var(--muted)">${b.last_move_p}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${b.last_move_p}%; background:var(--blue);"></div></div>
+    </div>
+  ` : `<div style="color:var(--dim); font-size:11px;">No telemetry yet...</div>`;
+
+  document.getElementById('blue-tree').innerHTML = Object.entries(b.by_host || {}).filter(([, m]) => Object.keys(m).length > 0).map(([host, moves]) => `
+    <details open>
+      <summary><span>▸ ${host}</span><span class="tag">${Object.values(moves).reduce((a,x)=>a+x.count,0)}</span></summary>
+      <div class="tree-body">${Object.entries(moves).map(([mv, info]) => `<div>${mv} (${info.prob}%) <span style="color:var(--blue)">×${info.count}</span></div>`).join('')}</div>
+    </details>
+  `).join('');
+
+  const blueEvs = (s.events || []).filter(e => e.team === 'BLUE').slice(0, 4);
+  document.getElementById('blue-tail').innerHTML = blueEvs.map(e => `
+    <div class="tail-row"><span class="trunc">${e.host} · ${e.text}</span><span style="color:var(--dim)">${e.ms}ms</span></div>
+  `).join('') || `<div style="color:var(--dim)">—</div>`;
+}
+
+const es = new EventSource('/events');
+es.onmessage = (e) => render(JSON.parse(e.data));
+</script>
+</body>
+</html>
