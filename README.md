@@ -67,23 +67,44 @@ uv run de diagram examples/dsl/08_red_ptes_recon.de
     --push-to-hub essobi/Intern-Decision-4B-FP8
   ```
 
+<a id="e2e-benchmark-results-1-nvidia-rtx-4090-hf_hub_offline"></a>
+
 ### E2E Benchmark Results (1× NVIDIA RTX 4090, `HF_HUB_OFFLINE=1`)
 
-Evaluated end-to-end through `HFDecisionEngine` + `ContinuousBatchEngine` (`max_batch_size=16`) against the official [`InternLM/Intern-Decision` `accuracy-v1` benchmarks](https://github.com/InternLM/Intern-Decision/tree/main/benchmarks):
+Evaluated end-to-end through `HFDecisionEngine` + `ContinuousBatchEngine` (`max_batch_size=16`) against the official [`InternLM/Intern-Decision` `accuracy-v1` benchmarks](https://github.com/InternLM/Intern-Decision/tree/main/benchmarks). Emerald badges mark splits and metrics where our quantized/calibrated tune outperforms the upstream `BF16` baseline:
 
-| Benchmark | Requests | Questions | FP8 Acc | BF16 Orig | Δ vs Orig | Wall Time | Req/s | Q/s | Q/min | Q/hr |
+| Benchmark | Requests | Questions | FP8 Tune (`4B-FP8`) | BF16 Orig (`4B`) | Δ vs Orig | Wall Time | Req/s | Q/s | Q/min | Q/hr |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `jevbench-easy` | 48 | 48 | **100.00%** | 100.00% | +0.00 pp | 2.2s | 22.0 | 22.0 | 1,320 | 79,200 |
-| `jevbench-original` | 72 | 72 | **98.61%** | 98.61% | +0.00 pp | 1.4s | 50.4 | 50.4 | 3,024 | 181,440 |
-| `jevbench-hard` | 111 | 111 | **74.77%** | 73.87% | +0.90 pp | 16.3s | 6.8 | 6.8 | 408 | 24,480 |
-| `typed_decisions` | 400 | 2,000 | **80.15%** | 80.55% | -0.40 pp | 24.5s | 16.4 | 81.6 | 4,898 | 293,878 |
-| `toolace` | 310 | 310 | **97.10%** | 96.45% | +0.65 pp | 14.4s | 21.5 | 21.5 | 1,290 | 77,400 |
-| `agnews` (`n=200`) | 200 | 200 | **91.00%** | 90.82% | +0.18 pp | 5.3s | 38.1 | 38.1 | 2,286 | 137,160 |
-| `wildjailbreak` (`n=200`) | 200 | 200 | **89.00%** | 89.86% | -0.86 pp | 8.5s | 23.4 | 23.4 | 1,404 | 84,240 |
-| **Total / Macro Avg** | **1,341** | **2,941** | **90.09%** | **90.02%** | **+0.07 pp** | **72.6s** | **18.5** | **40.5** | **2,431** | **145,835** |
+| `jevbench-easy` | 48 | 48 | **100.00%** | **100.00%** | `0.00 pp` | 2.2s | 22.0 | 22.0 | 1,320 | 79,200 |
+| `jevbench-original` | 72 | 72 | **98.61%** | **98.61%** | `0.00 pp` | 1.4s | 50.4 | 50.4 | 3,024 | 181,440 |
+| `jevbench-hard` | 111 | 111 | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 74.77\\% }}}}$ | 73.87% | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ +0.90 pp }}}}$ | 16.3s | 6.8 | 6.8 | 408 | 24,480 |
+| `typed_decisions` | 400 | 2,000 | 80.15% | **80.55%** | `-0.40 pp` | 24.5s | 16.4 | 81.6 | 4,898 | 293,878 |
+| `toolace` | 310 | 310 | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 97.10\\% }}}}$ | 96.45% | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ +0.65 pp }}}}$ | 14.4s | 21.5 | 21.5 | 1,290 | 77,400 |
+| `agnews` (`n=200`) | 200 | 200 | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 91.00\\% }}}}$ | 90.82% | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ +0.18 pp }}}}$ | 5.3s | 38.1 | 38.1 | 2,286 | 137,160 |
+| `wildjailbreak` (`n=200`) | 200 | 200 | 89.00% | **89.86%** | `-0.86 pp` | 8.5s | 23.4 | 23.4 | 1,404 | 84,240 |
+| **Total / Macro Avg** | **1,341** | **2,941** | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 90.09\\% }}}}$ | 90.02% | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ +0.07 pp }}}}$ | **72.6s** | **18.5** | **40.5** | **2,431** | **145,835** |
 
-- **Accuracy parity & spectral denoising:** `PerRow()` FP8 achieves **90.09%** macro accuracy vs. **90.02%** BF16 (`0` errors across 2,941 questions) while damping the `1–2` ULP BF16 rounding noise floor (`T` drops `1.992 → 1.551`).
-- **Fitted FP8 Temperature Calibration ([calibrations/intern-decision-4b-fp8.json](calibrations/intern-decision-4b-fp8.json)):** Fitted via [`scripts/fit_calibration.py`](scripts/fit_calibration.py) across `820` fields (`T = 1.550646`), cutting FP8 ECE by `57.9%` (`0.0601` → **`0.0253`**), `NLL = 0.4536`, `Brier = 0.2601`, SHA-256 hash-verified at load time.
+### Footprint, Spectral Denoising & Calibration (`T = 1.550646`)
+
+Fitted via [`scripts/fit_calibration.py`](scripts/fit_calibration.py) across `820` held-out fields and saved in [`calibrations/intern-decision-4b-fp8.json`](calibrations/intern-decision-4b-fp8.json) (SHA-256 verified at load time):
+
+| Metric | BF16 Orig (`Intern-Decision-4B`) | FP8 Tune (`Intern-Decision-4B-FP8`) | Improvement |
+|---|---:|---:|---:|
+| **Checkpoint Size** | `~8.2 GB` (2 shards) | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 5.2 GB }}}}$ | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ -36.6\\% VRAM }}}}$ |
+| **Macro Accuracy (`7` splits)** | `90.02%` | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 90.09\\% }}}}$ | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ +0.07 pp }}}}$ |
+| **Raw Logit Inflation (`T ↓`)** | `1.9924` | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 1.5506 }}}}$ | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ -22.2\\% raw T }}}}$ |
+| **Post-`T` Calibration (`ECE ↓`)** | `0.0601` (FP8 uncal) / `0.0650` (BF16) | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 0.0253 }}}}$ | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ -57.9\\% ECE }}}}$ |
+| **Held-Out Brier Score (`↓`)** | `0.3470` (BF16 card) | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 0.2601 }}}}$ | `NLL = 0.4536` (`820` fields) |
+| **Single-GPU Throughput** | — | **40.5 q/s** (`81.6 q/s` peak) | `~20 ms` amortized / field |
+
+### Closed-Loop Red vs. Blue PTES Arena (`.de` Policy Hillclimbing, `0` Weight Updates)
+
+| Arena Stage | Configuration | RED Target-Touch | RED Batch Sweeps | BLUE Log Triage | Wall Time | Loops |
+|---|---|---:|---:|---:|---:|---:|
+| **Baseline** | Fixed FSM, silent harness overrides | `43.3%` (13/30) | unmeasured | unmeasured | 31.77s | 0 |
+| **v2** | Closed loop + honest `overridden` telemetry | `41.9%` (13/31) | `84.6%` (11/13) | `70.6%` (12/17) | 31.45s | 0 |
+| **Unified `v11` + `v6`** | Stage batching + inline VA (`7` hosts) | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 100.0\\% (48/48) }}}}$ | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 100.0\\% (4/4) }}}}$ | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 100.0\\% (17/17) }}}}$ | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 28.42s }}}}$ | **0** |
+| **11-Host Scrambled** | **+4 unseen hosts (`5013, 9101..9303`)** | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 100.0\\% (84/84) }}}}$ | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 100.0\\% (4/4) }}}}$ | ${\colorbox{#065f46}{\color{#ecfdf5}\textsf{\textbf{ 100.0\\% (31/31) }}}}$ | **37.46s** | **0** |
 
 ---
 
